@@ -1,68 +1,105 @@
-import Image from "next/image";
-import styles from "./page.module.css";
 
-export default function Home() {
+"use client";
+
+import Sidebar from "../../components/Sidebar";
+import Header from "../../components/Header";
+import StatCard from "../../components/StatCard";
+import InventoryTable from "../../components/InventoryTable";
+import AddProductModal from "../../components/AddProductModal";
+import { useProducts } from "./context/ProductContext";
+import { useState } from "react";
+import {
+  Package,
+  AlertTriangle,
+  Layers,
+  DollarSign,
+} from "lucide-react";
+
+export default function Dashboard() {
+  const { products, addProduct } = useProducts();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const totalProducts = products.length;
+
+  const totalStock = products.reduce(
+    (total, product) => total + Number(product.quantity || 0),
+    0
+  );
+
+  const lowStock = products.filter(
+    (product) =>
+      Number(product.quantity) > 0 &&
+      Number(product.quantity) <= 5
+  ).length;
+
+  const outOfStock = products.filter(
+    (product) => Number(product.quantity) === 0
+  ).length;
+
+  const inventoryValue = products.reduce(
+    (total, product) =>
+      total +
+      Number(product.price || 0) *
+        Number(product.quantity || 0),
+    0
+  );
+
+  const handleAddProduct = (product) => {
+    addProduct({
+      ...product,
+      price: Number(product.price),
+      quantity: Number(product.quantity),
+    });
+
+    setIsModalOpen(false);
+  };
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="dashboard-layout">
+      <Sidebar />
+
+      <main className="main-content">
+        <Header
+          title="Dashboard"
+          subtitle="Welcome back! Here's your inventory overview."
         />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.js</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+
+        <div className="stats-grid">
+          <StatCard
+            title="Total Products"
+            value={totalProducts}
+            icon={Package}
+          />
+
+          <StatCard
+            title="Total Stock"
+            value={totalStock}
+            icon={Layers}
+          />
+
+          <StatCard
+            title="Low Stock"
+            value={lowStock}
+            icon={AlertTriangle}
+          />
+
+          <StatCard
+            title="Inventory Value"
+            value={`₦${inventoryValue.toLocaleString()}`}
+            icon={DollarSign}
+          />
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <InventoryTable
+          products={products}
+          onAddClick={() => setIsModalOpen(true)}
+        />
+
+        <AddProductModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onAdd={handleAddProduct}
+        />
       </main>
     </div>
   );
